@@ -1,0 +1,48 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@authUserName = rest-client-demo-{{$guid}}
+
+### Get demo token
+# @name demoToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_DEMO_USERNAME}}",
+  "password": "{{$dotenv AUTH_DEMO_PASSWORD}}"
+}
+
+### Get admin token
+# @name adminToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_ADMIN_USERNAME}}",
+  "password": "{{$dotenv AUTH_ADMIN_PASSWORD}}"
+}
+
+### List users
+GET {{baseUrl}}/api/auth/users
+Authorization: Bearer {{adminToken.response.body.accessToken}}
+
+### Create demo user
+# @name createUser
+POST {{baseUrl}}/api/auth/users
+Authorization: Bearer {{adminToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "username": "{{authUserName}}",
+  "password": "rest-client-demo-password",
+  "role": "demo",
+  "active": true
+}
+
+### Disable demo user
+PATCH {{baseUrl}}/api/auth/users/{{createUser.response.body.id}}
+Authorization: Bearer {{adminToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "active": false
+}

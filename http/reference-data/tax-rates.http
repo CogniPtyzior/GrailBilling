@@ -1,0 +1,37 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@taxRateHttpRate = 10.{{$randomInt 100000 999999}}
+
+### Get demo token
+# @name demoToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_DEMO_USERNAME}}",
+  "password": "{{$dotenv AUTH_DEMO_PASSWORD}}"
+}
+
+### List tax rates
+GET {{baseUrl}}/api/reference-data/tax-rates
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### List active FR tax rates
+GET {{baseUrl}}/api/reference-data/tax-rates?country=FR&active=true
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Create tax rate
+# @name createTaxRate
+POST {{baseUrl}}/api/reference-data/tax-rates
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "REST Client VAT {{$guid}}",
+  "rate": {{taxRateHttpRate}},
+  "country": "RC",
+  "active": false
+}
+
+### Get tax rate
+GET {{baseUrl}}/api/reference-data/tax-rates/{{createTaxRate.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}

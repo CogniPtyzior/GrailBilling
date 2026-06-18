@@ -1,0 +1,132 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@billingCompanyVat = FRBI{{$randomInt 100000000 999999999}}
+@billingCustomerEmail = billing-http-{{$guid}}@example.test
+@billingTaxRateValue = 12.{{$randomInt 100000 999999}}
+@billingInvoiceTaxRate = 20
+@billingInvoiceTotal = 1800
+
+### Get demo token
+# @name demoToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_DEMO_USERNAME}}",
+  "password": "{{$dotenv AUTH_DEMO_PASSWORD}}"
+}
+
+### Create billing company
+# @name createBillingCompany
+POST {{baseUrl}}/api/companies
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Billing HTTP Company {{$guid}}",
+  "legalName": "Billing HTTP Company SAS",
+  "vatNumber": "{{billingCompanyVat}}",
+  "address": {
+    "line1": "3 rue Billing",
+    "postalCode": "75003",
+    "city": "Paris",
+    "country": "FR"
+  },
+  "legalMentions": [
+    "Payment due within 30 days."
+  ]
+}
+
+### Create billing customer
+# @name createBillingCustomer
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Billing HTTP Customer {{$guid}}",
+  "email": "{{billingCustomerEmail}}",
+  "billingAddress": {
+    "line1": "4 rue Billing",
+    "postalCode": "75004",
+    "city": "Paris",
+    "country": "FR"
+  }
+}
+
+### Create billing tax rate
+# @name createBillingTaxRate
+POST {{baseUrl}}/api/reference-data/tax-rates
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Billing HTTP VAT {{$guid}}",
+  "rate": {{billingTaxRateValue}},
+  "country": "BC",
+  "active": false
+}
+
+### Create billing product
+# @name createBillingProduct
+POST {{baseUrl}}/api/catalog/products
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Billing HTTP Workshop {{$guid}}",
+  "description": "Workshop for Billing HTTP requests",
+  "unitPrice": 750,
+  "currency": "EUR",
+  "defaultTaxRateId": "{{createBillingTaxRate.response.body.id}}",
+  "active": true
+}
+
+### List invoices
+GET {{baseUrl}}/api/billing/invoices
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### List company invoices
+GET {{baseUrl}}/api/billing/invoices?companyId={{createBillingCompany.response.body.id}}&limit=20&offset=0
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Create draft invoice
+# @name createInvoice
+POST {{baseUrl}}/api/billing/invoices
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "customerId": "{{createBillingCustomer.response.body.id}}",
+  "companyId": "{{createBillingCompany.response.body.id}}",
+  "description": "REST Client draft invoice",
+  "lines": [
+    {
+      "productId": "{{createBillingProduct.response.body.id}}",
+      "label": "Architecture workshop",
+      "description": "DDD and hexagonal architecture workshop",
+      "quantity": 2,
+      "unitPrice": 750,
+      "taxRate": {{billingInvoiceTaxRate}}
+    }
+  ]
+}
+
+### Get invoice
+GET {{baseUrl}}/api/billing/invoices/{{createInvoice.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Finalize invoice
+POST {{baseUrl}}/api/billing/invoices/{{createInvoice.response.body.id}}/finalize
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Register payment
+POST {{baseUrl}}/api/billing/invoices/{{createInvoice.response.body.id}}/payments
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "amount": {{billingInvoiceTotal}},
+  "currency": "EUR",
+  "method": "bank_transfer",
+  "externalReference": "REST-CLIENT-PAYMENT-{{createInvoice.response.body.id}}"
+}

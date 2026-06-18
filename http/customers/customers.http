@@ -1,0 +1,37 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@customerHttpEmail = billing-rest-client-{{$guid}}@example.test
+
+### Get demo token
+# @name demoToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_DEMO_USERNAME}}",
+  "password": "{{$dotenv AUTH_DEMO_PASSWORD}}"
+}
+
+### List customers
+GET {{baseUrl}}/api/customers
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Create customer
+# @name createCustomer
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "REST Client Customer {{$guid}}",
+  "email": "{{customerHttpEmail}}",
+  "billingAddress": {
+    "line1": "10 rue des Tests",
+    "postalCode": "75001",
+    "city": "Paris",
+    "country": "FR"
+  }
+}
+
+### Get customer
+GET {{baseUrl}}/api/customers/{{createCustomer.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}

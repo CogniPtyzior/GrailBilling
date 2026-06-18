@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "EditorConfig.EditorConfig",
+    "ms-azuretools.vscode-docker",
+    "mongodb.mongodb-vscode",
+    "vitest.explorer",
+    "ms-vscode.powershell",
+    "humao.rest-client"
+  ]
+}

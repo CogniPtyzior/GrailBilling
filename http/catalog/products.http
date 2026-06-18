@@ -1,0 +1,52 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@productTaxRateHttpRate = 11.{{$randomInt 100000 999999}}
+
+### Get demo token
+# @name demoToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_DEMO_USERNAME}}",
+  "password": "{{$dotenv AUTH_DEMO_PASSWORD}}"
+}
+
+### Create tax rate for product
+# @name createProductTaxRate
+POST {{baseUrl}}/api/reference-data/tax-rates
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "REST Client Product VAT {{$guid}}",
+  "rate": {{productTaxRateHttpRate}},
+  "country": "PC",
+  "active": false
+}
+
+### List products
+GET {{baseUrl}}/api/catalog/products
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### List active products
+GET {{baseUrl}}/api/catalog/products?active=true
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Create product
+# @name createProduct
+POST {{baseUrl}}/api/catalog/products
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "REST Client Architecture Workshop {{$guid}}",
+  "description": "Architecture workshop created from VS Code REST Client",
+  "unitPrice": 750,
+  "currency": "EUR",
+  "defaultTaxRateId": "{{createProductTaxRate.response.body.id}}",
+  "active": true
+}
+
+### Get product
+GET {{baseUrl}}/api/catalog/products/{{createProduct.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}

@@ -1,0 +1,42 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@scenarioUserName = scenario-user-{{$guid}}
+
+### Get admin token
+# @name adminToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_ADMIN_USERNAME}}",
+  "password": "{{$dotenv AUTH_ADMIN_PASSWORD}}"
+}
+
+### List users
+GET {{baseUrl}}/api/auth/users
+Authorization: Bearer {{adminToken.response.body.accessToken}}
+
+### Create user
+# @name scenarioUser
+POST {{baseUrl}}/api/auth/users
+Authorization: Bearer {{adminToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "username": "{{scenarioUserName}}",
+  "password": "scenario-user-password",
+  "role": "demo",
+  "active": true
+}
+
+### Disable user
+PATCH {{baseUrl}}/api/auth/users/{{scenarioUser.response.body.id}}
+Authorization: Bearer {{adminToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "active": false
+}
+
+### List users after disable
+GET {{baseUrl}}/api/auth/users
+Authorization: Bearer {{adminToken.response.body.accessToken}}

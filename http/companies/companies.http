@@ -1,0 +1,41 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@companyHttpVat = FRRC{{$randomInt 100000000 999999999}}
+
+### Get demo token
+# @name demoToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_DEMO_USERNAME}}",
+  "password": "{{$dotenv AUTH_DEMO_PASSWORD}}"
+}
+
+### List companies
+GET {{baseUrl}}/api/companies
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Create company
+# @name createCompany
+POST {{baseUrl}}/api/companies
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "REST Client Billing {{$guid}}",
+  "legalName": "REST Client Billing SAS",
+  "vatNumber": "{{companyHttpVat}}",
+  "address": {
+    "line1": "1 avenue des Tests",
+    "postalCode": "75002",
+    "city": "Paris",
+    "country": "FR"
+  },
+  "legalMentions": [
+    "Payment due within 30 days."
+  ]
+}
+
+### Get company
+GET {{baseUrl}}/api/companies/{{createCompany.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}

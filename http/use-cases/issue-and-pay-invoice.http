@@ -1,0 +1,150 @@
+@baseUrl = {{$dotenv API_BASE_URL}}
+@useCaseCompanyVat = FRUC{{$randomInt 100000000 999999999}}
+@useCaseCustomerEmail = billing-use-case-{{$guid}}@example.test
+@useCaseTaxRateValue = 13.{{$randomInt 100000 999999}}
+@useCaseInvoiceTaxRate = 20
+@useCasePartialPayment = 500
+@useCaseFinalPayment = 1300
+
+### Get demo token
+# @name demoToken
+POST {{baseUrl}}/api/auth/token
+Content-Type: application/json
+
+{
+  "username": "{{$dotenv AUTH_DEMO_USERNAME}}",
+  "password": "{{$dotenv AUTH_DEMO_PASSWORD}}"
+}
+
+### Create issuing company
+# @name createUseCaseCompany
+POST {{baseUrl}}/api/companies
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Use Case Billing {{$guid}}",
+  "legalName": "Use Case Billing SAS",
+  "vatNumber": "{{useCaseCompanyVat}}",
+  "address": {
+    "line1": "2 boulevard Demo",
+    "postalCode": "69002",
+    "city": "Lyon",
+    "country": "FR"
+  },
+  "legalMentions": [
+    "Payment due within 30 days.",
+    "Late payment penalties may apply."
+  ]
+}
+
+### Create customer
+# @name createUseCaseCustomer
+POST {{baseUrl}}/api/customers
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Use Case Customer {{$guid}}",
+  "email": "{{useCaseCustomerEmail}}",
+  "billingAddress": {
+    "line1": "5 rue Demo",
+    "postalCode": "69003",
+    "city": "Lyon",
+    "country": "FR"
+  }
+}
+
+### Create tax rate
+# @name createUseCaseTaxRate
+POST {{baseUrl}}/api/reference-data/tax-rates
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Use Case VAT {{$guid}}",
+  "rate": {{useCaseTaxRateValue}},
+  "country": "UC",
+  "active": false
+}
+
+### Create product
+# @name createUseCaseProduct
+POST {{baseUrl}}/api/catalog/products
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Use Case Architecture Workshop {{$guid}}",
+  "description": "Architecture workshop sold in the end-to-end scenario",
+  "unitPrice": 750,
+  "currency": "EUR",
+  "defaultTaxRateId": "{{createUseCaseTaxRate.response.body.id}}",
+  "active": true
+}
+
+### Create draft invoice
+# @name useCaseInvoice
+POST {{baseUrl}}/api/billing/invoices
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "customerId": "{{createUseCaseCustomer.response.body.id}}",
+  "companyId": "{{createUseCaseCompany.response.body.id}}",
+  "description": "Use case invoice for architecture services",
+  "lines": [
+    {
+      "productId": "{{createUseCaseProduct.response.body.id}}",
+      "label": "Architecture workshop",
+      "description": "Two-day workshop",
+      "quantity": 2,
+      "unitPrice": 750,
+      "taxRate": {{useCaseInvoiceTaxRate}}
+    }
+  ]
+}
+
+### Read draft invoice
+GET {{baseUrl}}/api/billing/invoices/{{useCaseInvoice.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Finalize invoice
+POST {{baseUrl}}/api/billing/invoices/{{useCaseInvoice.response.body.id}}/finalize
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Read issued invoice with snapshots
+GET {{baseUrl}}/api/billing/invoices/{{useCaseInvoice.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### Register partial payment
+POST {{baseUrl}}/api/billing/invoices/{{useCaseInvoice.response.body.id}}/payments
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "amount": {{useCasePartialPayment}},
+  "currency": "EUR",
+  "method": "bank_transfer",
+  "externalReference": "USE-CASE-PARTIAL-{{useCaseInvoice.response.body.id}}"
+}
+
+### Register final payment
+POST {{baseUrl}}/api/billing/invoices/{{useCaseInvoice.response.body.id}}/payments
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "amount": {{useCaseFinalPayment}},
+  "currency": "EUR",
+  "method": "bank_transfer",
+  "externalReference": "USE-CASE-FINAL-{{useCaseInvoice.response.body.id}}"
+}
+
+### Read paid invoice
+GET {{baseUrl}}/api/billing/invoices/{{useCaseInvoice.response.body.id}}
+Authorization: Bearer {{demoToken.response.body.accessToken}}
+
+### List issued invoices for company
+GET {{baseUrl}}/api/billing/invoices?companyId={{createUseCaseCompany.response.body.id}}&status=issued&limit=20&offset=0
+Authorization: Bearer {{demoToken.response.body.accessToken}}

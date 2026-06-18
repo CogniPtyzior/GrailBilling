@@ -1,0 +1,40 @@
+services:
+  api:
+    build: .
+    container_name: grail-billing-api-debug
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    env_file:
+      - .env
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:6001/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    ports:
+      - "127.0.0.1:6001:6001"
+      - "127.0.0.1:9229:9229"
+    environment:
+      NODE_ENV: development
+      PORT: 6001
+      MONGODB_URI: mongodb://mongo:27017/grail-billing
+      MONGO_CONNECT_RETRIES: 30
+      MONGO_CONNECT_RETRY_DELAY_MS: 1000
+      CORS_ORIGIN: "*"
+      API_BASE_URL: http://localhost:6001
+      DEMO_RESET_ENABLED: "true"
+      DEMO_RESET_DAILY_TIME: "23:50"
+    command: ["node", "--inspect=0.0.0.0:9229", "dist/app/server.js"]
